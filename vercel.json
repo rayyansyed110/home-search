@@ -1,0 +1,8 @@
+{
+  "buildCommand": "npm run db:migrate && npm run db:setup && next build",
+  "crons": [
+    { "path": "/api/cron/sync", "schedule": "0 6 * * *" },
+    { "path": "/api/cron/sync", "schedule": "0 14 * * *" },
+    { "path": "/api/cron/sync", "schedule": "0 22 * * *" }
+  ]
+}

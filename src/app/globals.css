@@ -1,0 +1,28 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+body { @apply bg-white font-sans text-ink antialiased; }
+h1, h2, h3 { @apply font-display; }
+:focus-visible { outline: 2px solid #0f4c3a; outline-offset: 2px; }
+
+@layer components {
+  .wrap { @apply mx-auto w-full max-w-7xl px-4 sm:px-6; }
+  .btn { @apply inline-flex min-h-11 items-center justify-center gap-2 rounded-md px-5 text-[15px] font-semibold transition-colors disabled:opacity-60; }
+  .btn-pine { @apply btn bg-pine text-white hover:bg-pine-dark; }
+  .btn-brick { @apply btn bg-brick text-white hover:bg-brick-dark; }
+  .btn-line { @apply btn border border-line bg-white text-ink hover:border-ink; }
+  .field { @apply min-h-11 w-full rounded-md border border-line bg-white px-3 text-base text-ink placeholder:text-muted sm:text-[15px]; }
+  .label { @apply mb-1 block text-sm font-semibold; }
+  .link { @apply font-semibold text-pine underline underline-offset-2 hover:text-pine-dark; }
+}
+
+/* Map price pins */
+.pin { transform: translate(-50%, -50%); display: inline-block; white-space: nowrap; border-radius: 999px; background: #0f4c3a; color: #fff; font: 700 12px/1 "Figtree Variable", sans-serif; padding: 6px 9px; border: 1.5px solid #fff; box-shadow: 0 1px 4px rgb(20 33 29 / .35); }
+.pin.sold { background: #55655f; }
+.pin.on { background: #b8432a; }
+.leaflet-container { font-family: "Figtree Variable", sans-serif; background: #d9e9f0; }
+.leaflet-popup-content { margin: 0; width: 230px !important; }
+.leaflet-popup-content-wrapper { border-radius: 8px; overflow: hidden; padding: 0; }
+.leaflet-container a.pop { color: #14211d; display: block; }
+@media (prefers-reduced-motion: reduce) { * { transition: none !important; animation: none !important; } }
