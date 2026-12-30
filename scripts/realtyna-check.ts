@@ -23,35 +23,24 @@ async function main() {
     return JSON.parse(text);
   };
   const f = (s: string) => `$filter=${encodeURIComponent(s)}`;
-  const count = async (s: string) => (await get(s, `${f(s)}&$top=1&$count=true&$select=ListingKey`))?.["@odata.count"];
-  const counts: Record<string, unknown> = {};
-  for (const c of ["Queens", "Kings", "Brooklyn", "Bronx", "New York", "Manhattan", "Richmond", "Nassau", "Queens County"]) counts[c] = await count(`StandardStatus eq 'Active' and CountyOrParish eq '${c}'`);
-  show("active by county", counts);
-  const area = "CountyOrParish in ('Queens','Kings','Bronx','New York','Richmond','Nassau')";
-  const st: Record<string, unknown> = {};
-  for (const s of ["Active", "Coming Soon", "Active Under Contract", "Pending", "Hold", "Withdrawn"]) st[s] = await count(`StandardStatus eq '${s}' and ${area}`);
-  const year = new Date(Date.now() - 365 * 864e5).toISOString().slice(0, 10);
-  st.closedYear = await count(`StandardStatus eq 'Closed' and CloseDate ge ${year} and ${area}`);
-  show("our area by status", st);
-  const ty: Record<string, unknown> = {};
-  for (const t of ["Residential", "Residential Lease", "Residential Income", "Land", "Commercial Sale", "Commercial Lease", "Business Opportunity"]) ty[t] = await count(`StandardStatus eq 'Active' and PropertyType eq '${t}' and ${area}`);
-  show("our area by type", ty);
-  const t0 = Date.now();
-  const page = await get("page", `${f(`StandardStatus in ('Active','Pending') and ${area}`)}&$orderby=RFModificationTimestamp asc&$top=200&$expand=Media`);
-  if (page) {
-    const v: Record<string, unknown>[] = page.value;
-    show("200 with photos", { n: v.length, ms: Date.now() - t0, mb: +(JSON.stringify(page).length / 1e6).toFixed(1), next: !!page["@odata.nextLink"], sorted: v.every((x, i) => !i || String(x.RFModificationTimestamp) >= String(v[i - 1].RFModificationTimestamp)) });
-    const has = ["ListPrice", "Latitude", "City", "PostalCity", "SubdivisionName", "CityRegion", "AttributionContact", "ListOfficePhone", "ListAgentDirectPhone", "ListAgentEmail", "ListOfficeEmail", "TaxAnnualAmount", "AssociationFee", "AssociationFeeFrequency", "LivingArea", "LotSizeSquareFeet", "YearBuilt", "OnMarketDate", "ListingContractDate", "PublicRemarks", "ListOfficeName", "UnitNumber", "OriginalListPrice"];
-    show("filled in, of 200", Object.fromEntries(has.map((k) => [k, v.filter((x) => x[k] != null && x[k] !== "" && x[k] !== 0).length])));
-    const tally = (k: string) => { const o: Record<string, number> = {}; for (const x of v) { const q = Array.isArray(x[k]) ? `[${(x[k] as unknown[]).length}]` : String(x[k]); o[q] = (o[q] || 0) + 1; } return o; };
-    for (const k of ["PropertySubType", "FeedTypes", "AssociationFeeFrequency", "InternetAddressDisplayYN", "InternetEntireListingDisplayYN", "City"]) show(k, tally(k));
-    show("key shape", v.slice(0, 2).map((x) => [String(x.ListingKey).replace(/\d/g, "9"), String(x.ListingId).replace(/\d/g, "9"), typeof x.Latitude, Array.isArray(x.Appliances)]));
-    const media = v.flatMap((x) => (x.Media as Record<string, unknown>[]) || []);
-    const mt: Record<string, number> = {}; for (const m of media) { const q = [m.MediaCategory, m.MediaType, m.MediaStatus, JSON.stringify(m.Permission), m.ImageSizeDescription].join("|"); mt[q] = (mt[q] || 0) + 1; }
-    show("photos", { total: media.length, kinds: mt });
+  const tally = (v: Record<string, unknown>[], k: string, n = 40) => { const o: Record<string, number> = {}; for (const x of v) o[String(x[k])] = (o[String(x[k])] || 0) + 1; return Object.fromEntries(Object.entries(o).sort((a, b) => b[1] - a[1]).slice(0, n)); };
+  const all: Record<string, unknown>[] = [];
+  for (let i = 0; i < 40; i++) {
+    const r = await get(`page ${i}`, `${f("StandardStatus eq 'Active'")}&$orderby=ListingKey&$top=200&$skip=${i * 690}&$select=ListingKey,CountyOrParish,City,StateOrProvince,PostalCode`);
+    if (!r) break;
+    all.push(...r.value);
   }
-  const sold = await get("sold", `${f(`StandardStatus eq 'Closed' and CloseDate ge ${year} and ${area}`)}&$top=20`);
-  if (sold) show("sold has", Object.fromEntries(["ClosePrice", "CloseDate", "BuyerOfficeName", "PhotosCount"].map((k) => [k, sold.value.filter((x: Record<string, unknown>) => x[k]).length])));
+  show("looked at", all.length);
+  show("counties", tally(all, "CountyOrParish", 60));
+  show("states", tally(all, "StateOrProvince"));
+  const zip = (a: number, b: number) => all.filter((x) => +String(x.PostalCode).slice(0, 5) >= a && +String(x.PostalCode).slice(0, 5) <= b);
+  for (const [n, a, b] of [["manhattan", 10001, 10282], ["bronx", 10451, 10475], ["brooklyn", 11201, 11256], ["queens", 11351, 11697], ["nassau", 11501, 11599], ["staten", 10301, 10314]] as const) { const z = zip(a, b); show(n, { n: z.length, county: tally(z, "CountyOrParish", 5), city: tally(z, "City", 8) }); }
+  const recent = await get("recent", `${f("StandardStatus eq 'Active' and CountyOrParish eq 'Queens' and PropertyType eq 'Residential'")}&$orderby=RFModificationTimestamp desc&$top=60`);
+  if (recent) {
+    const v: Record<string, unknown>[] = recent.value;
+    show("every field", [...new Set(v.flatMap((x) => Object.keys(x).filter((k) => x[k] != null)))].sort().join(","));
+    for (const k of ["City", "SubdivisionName", "MLSAreaMajor", "MLSAreaMinor", "Township", "PostalCity", "CityRegion", "ListingAgreement", "Disclaimer"]) show(k, tally(v, k, 15));
+  }
 }
 // Never fail a build over this.
 main().catch((e) => show("error", (e as Error).message)).finally(() => process.exit(0));
