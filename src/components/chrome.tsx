@@ -53,7 +53,7 @@ export function Footer() {
       <div className="wrap flex flex-wrap justify-between gap-8 py-10 text-[15px]">
         <div>
           <p className="font-display text-lg font-bold">{site.brokerage}</p>
-          {[site.brokerageAddress, site.phone, site.email].filter(Boolean).map((x) => <p key={x} className="text-muted">{x}</p>)}
+          {[site.brokerageAddress, site.phone, site.email].filter(Boolean).map((x) => <p key={x} className="text-muted">{x === site.phone ? <a className="link" href={`tel:${x.replace(/\D/g, "")}`}>{x}</a> : x}</p>)}
         </div>
         <nav className="grid gap-1 sm:grid-flow-col sm:gap-6" aria-label="Footer">
           <Link className="link" href="/legal#privacy">Privacy</Link>

@@ -12,7 +12,7 @@ export default function Legal() {
           <h2 className="text-xl font-bold">How we use your information</h2>
           <p className={p}>We record the homes you view, how long you look at them, what you search for and what you save. If you create an account or contact us, that history is connected to your name and shared with an agent at {site.brokerage} so they can help you.</p>
           <p className={p}>We use one cookie to keep you signed in and one to recognize your browser. If your browser sends a Global Privacy Control signal and you aren&apos;t signed in, we don&apos;t record your activity.</p>
-          <p className={p}>To see or delete your information, contact {site.email || site.brokerage}.</p>
+          <p className={p}>To see or delete your information, contact {[site.brokerage, site.phone, site.email].filter(Boolean).join(", ")}.</p>
         </section>
         <section id="dmca" className="mt-10">
           <h2 className="text-xl font-bold">Copyright (DMCA) notices</h2>
