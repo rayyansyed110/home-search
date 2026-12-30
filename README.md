@@ -39,6 +39,8 @@ npm run dev              # http://localhost:3000
 5. **Redeploy.** The build creates the tables, the first admin and the sample homes by itself.
 6. Sign in at `/login`, then remove `ADMIN_PASSWORD` from Vercel.
 
+Another way to make the first admin: create a normal account on the site, set only `ADMIN_EMAIL` to that email, redeploy, then remove it. After that, admins add people under Leads > Team.
+
 ## Connect OneKey MLS
 1. In MLS Grid, register the developer or brokerage as a data consumer, choose OneKey MLS, and give the site's address (a staging address is accepted).
 2. The broker signs the license agreement MLS Grid emails.
