@@ -1,8 +1,11 @@
 {
-  "buildCommand": "npm run db:migrate && npm run db:setup && npm run mls:check && next build",
+  "buildCommand": "npm run db:migrate && npm run db:setup && npm run mls:import && next build",
   "crons": [
+    { "path": "/api/cron/sync", "schedule": "0 2 * * *" },
     { "path": "/api/cron/sync", "schedule": "0 6 * * *" },
+    { "path": "/api/cron/sync", "schedule": "0 10 * * *" },
     { "path": "/api/cron/sync", "schedule": "0 14 * * *" },
+    { "path": "/api/cron/sync", "schedule": "0 18 * * *" },
     { "path": "/api/cron/sync", "schedule": "0 22 * * *" }
   ]
 }

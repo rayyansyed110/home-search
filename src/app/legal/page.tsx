@@ -16,7 +16,7 @@ export default function Legal() {
         </section>
         <section id="dmca" className="mt-10">
           <h2 className="text-xl font-bold">Copyright (DMCA) notices</h2>
-          {/* Before launch: replace this section with the two paragraphs from MLS Grid IDX rule 30, word for word. */}
+          {/* Before launch: replace this section with the two paragraphs from the IDX rules, word for word. */}
           <p className={p}>If you believe a photo or text on this site infringes your copyright, email {site.dmcaEmail || "our designated agent"} with a description of the work, the address of the page it appears on, your contact details and a signed statement that you are the owner or act for the owner.</p>
         </section>
       </div>

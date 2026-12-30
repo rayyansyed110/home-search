@@ -10,7 +10,7 @@ Zillow-style home search for Queens, New York City and Nassau County. The guessi
 - Map with price pins; moving the map updates the list
 - Listing pages with photo gallery, facts, map, similar homes, and a tour request or question form
 - Accounts with password reset, saved homes, saved searches and past requests
-- OneKey MLS sync through MLS Grid, waiting only for an access token
+- OneKey MLS homes through Realtyna: Queens, Brooklyn, Bronx, Manhattan, Staten Island and Nassau, plus a year of sales
 
 **Agent CRM (part 2)**, at `/crm`
 - Everyone who signs up, asks about a home or is added by hand becomes a lead
@@ -41,24 +41,23 @@ npm run dev              # http://localhost:3000
 
 Another way to make the first admin: create a normal account on the site, set only `ADMIN_EMAIL` to that email, redeploy, then remove it. After that, admins add people under Leads > Team.
 
-## Connect OneKey MLS
-1. In MLS Grid, register the developer or brokerage as a data consumer, choose OneKey MLS, and give the site's address (a staging address is accepted).
-2. The broker signs the license agreement MLS Grid emails.
-3. After OneKey approves the site, create an access token in MLS Grid. **Tokens last six months at most; put a reminder in the calendar.**
-4. Set `MLSGRID_TOKEN`. Choose how photos are served with `MEDIA_MODE` (see `.env.example`).
-5. Run `npm run mls:import` from a computer. It can take hours, and can be stopped and restarted. Sample homes are removed when it starts.
-6. After that Vercel refreshes the listings every 8 hours (the rules require at least every 12). If a run fails, the reason is in `sync_state.last_error`.
+## OneKey MLS homes (Realtyna)
+- Keys: `REALTYNA_CLIENT_ID`, `REALTYNA_CLIENT_SECRET`, `REALTYNA_API_KEY` in Vercel. They come from the API Key page of the RealtyFeed dashboard.
+- The first import runs inside the Vercel build. After that the homes refresh every 4 hours (`vercel.json`).
+- **Real homes are private at first.** Only signed-in agents and admins see them. To show everyone, set `LISTINGS_LIVE=1` and redeploy. The samples are deleted then.
+- If a refresh fails, the reason is in `sync_state.last_error`.
 
 ## Before launch, with the broker
 - Set the brokerage name and contact details in the settings
-- Add the approved MLS Grid / OneKey logo (`NEXT_PUBLIC_MLS_LOGO_URL`)
-- Replace the copyright section in `src/app/legal/page.tsx` with the two exact paragraphs from MLS Grid IDX rule 30
-- Have the broker check the site against the MLS Grid IDX rules and OneKey's own rules, plus New York's Fair Housing Notice and Standard Operating Procedures links
+- Get written confirmation that OneKey approved this web address for the feed
+- Add the approved OneKey logo (`NEXT_PUBLIC_MLS_LOGO_URL`)
+- Replace the copyright section in `src/app/legal/page.tsx` with the two exact paragraphs from the IDX rules
+- Have the broker check the site against OneKey's IDX rules, plus New York's Fair Housing Notice and Standard Operating Procedures links
 - Use a paid map tile service (`NEXT_PUBLIC_TILE_URL`)
 
 ## Where things are
 ```
-src/lib/mlsgrid.ts     the MLS sync and which homes may be shown
+src/lib/mls.ts         the MLS sync and which homes may be shown
 src/lib/search.ts      search and filters
 src/lib/track.ts       activity history
 src/app/               pages

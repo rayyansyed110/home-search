@@ -6,11 +6,12 @@ import { dataStatus } from "@/lib/search";
 import { site } from "@/lib/site";
 
 export async function Header() {
-  const [user, { sample }] = await Promise.all([getUser(), dataStatus()]);
+  const [user, { sample, preview }] = await Promise.all([getUser(), dataStatus()]);
   const item = "flex min-h-11 items-center hover:underline underline-offset-4";
   return (
     <>
       {sample && <p className="bg-ink px-4 py-1.5 text-center text-sm text-white">Preview with invented sample homes. None of these are real listings.</p>}
+      {preview && <p className="bg-brick px-4 py-1.5 text-center text-sm text-white">Private preview of real OneKey homes. Visitors still see the samples. Please don&apos;t share screenshots.</p>}
       <header className="border-b border-line bg-white">
         <div className="flex min-h-16 flex-wrap items-center gap-x-6 px-4 sm:px-6">
           <Link href="/" className="mr-auto flex items-center gap-2.5 py-2">
@@ -32,16 +33,16 @@ export async function Header() {
   );
 }
 
-/** The notices MLS Grid rules 13, 23, 24 and 29 ask for, next to the listings. */
+/** Source, date and terms next to the listings. Swap in OneKey's exact wording if Realtyna supplies one. */
 export async function MlsNotice() {
   const { asOf, sample } = await dataStatus();
   if (sample) return <p className="text-sm text-muted">These homes are invented samples. The OneKey MLS credit and required notices appear here once the real feed is connected.</p>;
   return (
     <div className="space-y-2 text-sm leading-relaxed text-muted">
       {/* eslint-disable-next-line @next/next/no-img-element */}
-      {site.mlsLogoUrl && <img src={site.mlsLogoUrl} alt="OneKey MLS, distributed by MLS Grid" className="h-8 w-auto" />}
-      <p>Listings courtesy of OneKey® MLS as distributed by MLS GRID. Based on information submitted to the MLS GRID as of {asOf ? dateTime(asOf) : "the last update"}. All data is obtained from various sources and may not have been verified by the broker or MLS GRID. Information should be independently reviewed for accuracy. Properties may or may not be listed by {site.brokerage}. Properties displayed may be listed or sold by various participants in the MLS.</p>
-      <p>IDX information is provided for consumers&apos; personal, noncommercial use and may only be used to identify properties they may be interested in buying. It is deemed reliable but is not guaranteed by MLS GRID, and may be subject to an end user license agreement set by the MLS. Copying listings from this site by automated means is prohibited.</p>
+      {site.mlsLogoUrl && <img src={site.mlsLogoUrl} alt="OneKey MLS" className="h-8 w-auto" />}
+      <p>Listings courtesy of OneKey® MLS{asOf ? `, last updated ${dateTime(asOf)}` : ""}. Each listing shows the brokerage that holds it, which may not be {site.brokerage}. Information is deemed reliable but is not guaranteed, and should be independently verified.</p>
+      <p>Listing information is provided for consumers&apos; personal, noncommercial use and may only be used to identify properties they may be interested in buying or renting. Copying listings from this site by automated means is prohibited.</p>
     </div>
   );
 }

@@ -1,10 +1,26 @@
-import { and, asc, desc, eq, gte, ilike, inArray, lte, max, or, sql, type SQL } from "drizzle-orm";
+import { cache } from "react";
+import { and, asc, desc, eq, gte, ilike, inArray, lte, or, sql, type SQL } from "drizzle-orm";
 import { z } from "zod";
 import { db, schema } from "@/db";
 import type { Listing } from "@/db/schema";
+import { getUser } from "./auth";
+import { isLive } from "./mls";
 import { TYPES } from "./format";
 
 const L = schema.listings;
+
+/**
+ * Real MLS homes stay private until LISTINGS_LIVE=1: only signed-in agents and admins see them, visitors see the samples.
+ * OneKey has to approve the site, and the brokerage's name has to be on it, before the public may see its listings.
+ */
+async function showReal() {
+  if (isLive()) return true;
+  const u = await getUser();
+  if (!u || u.role === "BUYER") return false;
+  const [r] = await db.select({ id: L.id }).from(L).where(eq(L.isSample, false)).limit(1);
+  return !!r;
+}
+const scope = async () => eq(L.isSample, !(await showReal()));
 
 const int = z.coerce.number().int().min(0).max(1e9).optional().catch(undefined);
 const paramsSchema = z.object({
@@ -23,7 +39,7 @@ export const parseParams = (raw: Record<string, unknown>) =>
   paramsSchema.parse(Object.fromEntries(Object.entries(raw).map(([k, v]) => [k, v === "" ? undefined : Array.isArray(v) ? v[0] : v])));
 
 /**
- * MLS Grid rule 26: a search has to return at least 500 homes (or half the matches, if fewer)
+ * The IDX rules: a search has to return at least 500 homes (or half the matches, if fewer)
  * and never more than 2,500.
  */
 export const RESULT_LIMIT = 500;
@@ -42,8 +58,8 @@ function place(q: string): SQL[] {
   });
 }
 
-function where(p: SearchParams): SQL {
-  const c: (SQL | undefined)[] = [];
+function where(p: SearchParams, visible: SQL): SQL {
+  const c: (SQL | undefined)[] = [visible];
   if (p.mode === "sold") c.push(eq(L.status, "SOLD"), eq(L.mode, "sale"));
   else c.push(eq(L.mode, p.mode), inArray(L.status, p.pending ? ["ACTIVE", "COMING_SOON", "PENDING"] : ["ACTIVE", "COMING_SOON"]));
   const price = sql<number>`coalesce(${L.soldPrice}, ${L.price})`; // what it sold for, or the asking price
@@ -65,7 +81,7 @@ function where(p: SearchParams): SQL {
   return and(...c)!;
 }
 
-const firstPhoto = sql<string | null>`(select p.url from photos p where p.listing_id = listings.id order by p.sort_order limit 1)`;
+const firstPhoto = sql<string | null>`(select coalesce(p.thumb, p.url) from photos p where p.listing_id = listings.id order by p.sort_order limit 1)`;
 const card = {
   id: L.id, mlsNumber: L.mlsNumber, slug: L.slug, status: L.status, mode: L.mode, price: L.price, soldPrice: L.soldPrice,
   // Everything below comes back blank when the seller asked to hide the address.
@@ -83,7 +99,7 @@ export type Card = {
 };
 
 export async function searchListings(p: SearchParams): Promise<{ total: number; items: Card[] }> {
-  const w = where(p);
+  const w = where(p, await scope());
   const newest = p.mode === "sold" ? L.soldAt : L.listedAt;
   const order = p.sort === "low" ? sql`coalesce(${L.soldPrice}, ${L.price})` : p.sort === "high" ? sql`coalesce(${L.soldPrice}, ${L.price}) desc` : p.sort === "sqft" ? sql`${L.sqft} desc nulls last` : desc(newest);
   const [items, [{ n }]] = await Promise.all([
@@ -95,24 +111,24 @@ export async function searchListings(p: SearchParams): Promise<{ total: number; 
 
 export async function cardsByIds(ids: string[]): Promise<Card[]> {
   if (!ids.length) return [];
-  const rows: Card[] = await db.select(card).from(L).where(inArray(L.id, ids));
+  const rows: Card[] = await db.select(card).from(L).where(and(await scope(), inArray(L.id, ids)));
   return ids.map((i) => rows.find((r) => r.id === i)).filter((r): r is Card => !!r);
 }
 
 export async function newestCards(limit: number): Promise<Card[]> {
-  return db.select(card).from(L).where(and(eq(L.mode, "sale"), eq(L.status, "ACTIVE"))).orderBy(desc(L.listedAt)).limit(limit);
+  return db.select(card).from(L).where(and(await scope(), eq(L.mode, "sale"), eq(L.status, "ACTIVE"))).orderBy(desc(L.listedAt)).limit(limit);
 }
 
 export async function neighborhoods(limit: number) {
   return db.select({
     name: sql<string>`coalesce(${L.neighborhood}, ${L.city})`, borough: L.borough, count: sql<number>`count(*)::int`,
     median: sql<number>`percentile_cont(0.5) within group (order by ${L.price})::int`,
-  }).from(L).where(and(eq(L.mode, "sale"), eq(L.status, "ACTIVE"))).groupBy(sql`1`, L.borough).orderBy(sql`3 desc`, sql`1`).limit(limit);
+  }).from(L).where(and(await scope(), eq(L.mode, "sale"), eq(L.status, "ACTIVE"))).groupBy(sql`1`, L.borough).orderBy(sql`3 desc`, sql`1`).limit(limit);
 }
 
 export async function suggest(q: string) {
   const s = like(q);
-  const live = inArray(L.status, ["ACTIVE", "COMING_SOON", "PENDING"]);
+  const live = and(await scope(), inArray(L.status, ["ACTIVE", "COMING_SOON", "PENDING"]));
   const places = db.select({ label: sql<string>`coalesce(${L.neighborhood}, ${L.city})`, sub: L.borough }).from(L)
     .where(and(live, or(ilike(L.neighborhood, s), ilike(L.city, s)))).groupBy(sql`1`, L.borough).orderBy(sql`count(*) desc`).limit(5);
   const boroughs = db.selectDistinct({ label: L.borough }).from(L).where(and(live, ilike(L.borough, s))).limit(3);
@@ -130,7 +146,7 @@ export async function suggest(q: string) {
 
 export async function getListing(slug: string) {
   const id = slug.split("-").pop() || "";
-  const l = await db.query.listings.findFirst({ where: eq(L.id, id), with: { photos: { orderBy: (p, { asc }) => asc(p.sortOrder) } } });
+  const l = await db.query.listings.findFirst({ where: and(await scope(), eq(L.id, id)), with: { photos: { orderBy: (p, { asc }) => asc(p.sortOrder) } } });
   if (!l) return null;
   // Strip what the seller asked to hide before it can reach a page.
   return l.showAddress ? l : { ...l, address: "Address withheld", unit: null, lat: null, lng: null };
@@ -138,17 +154,13 @@ export async function getListing(slug: string) {
 
 export async function similar(l: Pick<Listing, "id" | "mode" | "price" | "borough" | "type">): Promise<Card[]> {
   return db.select(card).from(L).where(and(
-    eq(L.mode, l.mode), eq(L.status, "ACTIVE"), sql`${L.id} <> ${l.id}`, l.borough ? eq(L.borough, l.borough) : undefined,
+    await scope(), eq(L.mode, l.mode), eq(L.status, "ACTIVE"), sql`${L.id} <> ${l.id}`, l.borough ? eq(L.borough, l.borough) : undefined,
     gte(L.price, Math.round(l.price * 0.7)), lte(L.price, Math.round(l.price * 1.3)),
   )).orderBy(sql`(${L.type} = ${l.type}) desc`, sql`abs(${L.price} - ${l.price})`).limit(4);
 }
 
-/** When the listing data was last fully up to date, and whether it is sample data. */
-export async function dataStatus() {
-  const [state, [s], [newest]] = await Promise.all([
-    db.query.syncState.findFirst({ where: eq(schema.syncState.id, "mls") }),
-    db.select({ sample: sql<boolean>`coalesce(bool_or(${L.isSample}), false)` }).from(L),
-    db.select({ at: max(L.modifiedAt) }).from(L),
-  ]);
-  return { asOf: state?.caughtUpAt ?? newest?.at ?? null, sample: !!s?.sample };
-}
+/** Which homes this person sees, and when the MLS data was last fully up to date. */
+export const dataStatus = cache(async () => {
+  const [state, real] = await Promise.all([db.query.syncState.findFirst({ where: eq(schema.syncState.id, "mls") }), showReal()]);
+  return { asOf: state?.caughtUpAt ?? null, sample: !real, preview: real && !isLive() };
+});

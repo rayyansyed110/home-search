@@ -8,7 +8,7 @@ export function Facts({ h, className = "" }: { h: Pick<Card, "beds" | "baths" | 
   return <p className={className}>{parts.join(", ")}</p>;
 }
 
-/** MLS Grid rule 10: no contact details or branding of ours on these cards. */
+/** IDX rules: no contact details or branding of ours on these cards. */
 export function HomeCard({ h, saved, onHover }: { h: Card; saved: boolean; onHover?: (id: string | null) => void }) {
   return (
     <article className="group relative" {...(onHover && { onMouseEnter: () => onHover(h.id), onMouseLeave: () => onHover(null) })}>

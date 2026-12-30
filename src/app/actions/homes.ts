@@ -6,6 +6,7 @@ import { db, schema } from "@/db";
 import { clientIp, countAttempt, getUser, tooMany } from "@/lib/auth";
 import { esc, sendEmail } from "@/lib/email";
 import { ensureLead } from "@/lib/leads";
+import { getListing } from "@/lib/search";
 import { site } from "@/lib/site";
 import { track } from "@/lib/track";
 import type { FormState } from "./auth";
@@ -59,7 +60,7 @@ export async function sendInquiry(_: FormState, fd: FormData): Promise<FormState
   const key = `inquiry:${await clientIp()}`;
   if (await tooMany(key, 8, 60)) return { error: "You've sent several requests already. Please try again in an hour." };
   await countAttempt(key);
-  const l = await db.query.listings.findFirst({ where: eq(schema.listings.id, p.data.listingId) });
+  const l = await getListing(p.data.listingId);
   if (!l) return { error: "This home is no longer listed." };
   const user = await getUser();
   // The visitor sees this label too, so a hidden address stays hidden. Agents can look up the MLS number.

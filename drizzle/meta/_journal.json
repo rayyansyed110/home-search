@@ -15,6 +15,13 @@
       "when": 1798662221235,
       "tag": "0001_crm",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1798668608953,
+      "tag": "0002_realtyna",
+      "breakpoints": true
     }
   ]
 }

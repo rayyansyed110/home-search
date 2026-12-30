@@ -5,9 +5,9 @@ const id = () => text("id").primaryKey().$defaultFn(() => crypto.randomUUID());
 const ts = (name: string) => timestamp(name, { withTimezone: true });
 const createdAt = () => ts("created_at").notNull().defaultNow();
 
-/** One row per home. Filled by the MLS Grid sync (src/lib/mlsgrid.ts) or by sample data. */
+/** One row per home. Filled by the MLS sync (src/lib/mls.ts) or by sample data. */
 export const listings = pgTable("listings", {
-  id: text("id").primaryKey(), // MLS key without the MLS Grid prefix
+  id: text("id").primaryKey(), // MLS key without its prefix
   mlsNumber: text("mls_number").notNull(),
   slug: text("slug").notNull(),
   status: text("status").notNull(), // ACTIVE | COMING_SOON | PENDING | SOLD
@@ -47,18 +47,19 @@ export const listings = pgTable("listings", {
   listedAt: ts("listed_at").notNull(),
   modifiedAt: ts("modified_at").notNull(),
   photosChangedAt: ts("photos_changed_at"),
-  photosPending: boolean("photos_pending").notNull().default(false), // some photos failed to copy, retry next sync
   isSample: boolean("is_sample").notNull().default(false),
 }, (t) => [
   index("listings_search_idx").on(t.mode, t.status, t.price),
   index("listings_geo_idx").on(t.lat, t.lng),
   index("listings_listed_idx").on(t.listedAt),
+  index("listings_place_idx").on(t.neighborhood, t.borough),
 ]);
 
 export const photos = pgTable("photos", {
   id: id(),
   listingId: text("listing_id").notNull().references(() => listings.id, { onDelete: "cascade" }),
   url: text("url").notNull(),
+  thumb: text("thumb"), // smaller copy for cards
   caption: text("caption"),
   sortOrder: integer("sort_order").notNull().default(0),
 }, (t) => [index("photos_listing_idx").on(t.listingId, t.sortOrder)]);
@@ -66,7 +67,9 @@ export const photos = pgTable("photos", {
 /** Where the last MLS sync got to. One row, id "mls". */
 export const syncState = pgTable("sync_state", {
   id: text("id").primaryKey(),
-  cursor: ts("cursor"), // newest ModificationTimestamp saved so far
+  cursor: ts("cursor"), // newest change saved so far
+  importStartedAt: ts("import_started_at"),
+  soldCheckedAt: ts("sold_checked_at"),
   caughtUpAt: ts("caught_up_at"), // when the feed was last fully up to date
   lockedAt: ts("locked_at"),
   lastError: text("last_error"),

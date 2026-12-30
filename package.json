@@ -14,13 +14,11 @@
     "db:migrate": "drizzle-kit migrate",
     "db:sample": "tsx scripts/sample.ts",
     "db:setup": "tsx scripts/setup.ts",
-    "mls:check": "tsx scripts/realtyna-check.ts",
     "mls:import": "tsx scripts/import.ts"
   },
   "dependencies": {
     "@fontsource-variable/bricolage-grotesque": "^6.0.3",
     "@fontsource-variable/figtree": "^6.0.1",
-    "@vercel/blob": "^3.0.1",
     "bcryptjs": "^3.0.3",
     "dotenv": "^18.0.10",
     "drizzle-orm": "^0.45.4",

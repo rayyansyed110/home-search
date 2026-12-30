@@ -1,5 +1,5 @@
 import { timingSafeEqual } from "crypto";
-import { syncMls } from "@/lib/mlsgrid";
+import { syncMls } from "@/lib/mls";
 
 export const maxDuration = 300;
 

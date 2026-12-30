@@ -30,6 +30,6 @@ import { eq } from "drizzle-orm";
       console.log(`Admin ready: ${email}`);
     }
   }
-  if (!process.env.MLSGRID_TOKEN && !(await db.query.listings.findFirst({ columns: { id: true } }))) await (await import("./sample-data")).addSamples();
+  if (!(await db.query.listings.findFirst({ columns: { id: true } }))) await (await import("./sample-data")).addSamples();
   process.exit(0);
 })().catch((e) => { console.error(e); process.exit(1); });
