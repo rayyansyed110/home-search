@@ -1,6 +1,6 @@
-# Home search site (OneKey MLS)
+# PriceRealEstateRight.com: home search (OneKey MLS)
 
-Zillow-style home search for Queens, New York City and Nassau County. A separate site from PriceRealEstateRight: its own code and its own database.
+Zillow-style home search for Queens, New York City and Nassau County. The guessing game is a separate site at PriceRealEstateRight.games, with its own code and database.
 
 **Built with:** Next.js, PostgreSQL, Drizzle, Tailwind, Leaflet maps.
 

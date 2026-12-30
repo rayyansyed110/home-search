@@ -1,6 +1,6 @@
 /** Everything that names the business lives here, set through environment variables. */
 export const site = {
-  name: process.env.NEXT_PUBLIC_SITE_NAME || "Home Search",
+  name: process.env.NEXT_PUBLIC_SITE_NAME || "PriceRealEstateRight",
   brokerage: process.env.NEXT_PUBLIC_BROKERAGE_NAME || "Your Brokerage Name",
   brokerageAddress: process.env.NEXT_PUBLIC_BROKERAGE_ADDRESS || "",
   phone: process.env.NEXT_PUBLIC_CONTACT_PHONE || "",
