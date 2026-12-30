@@ -35,7 +35,7 @@ npm run dev              # http://localhost:3000
 1. **GitHub (Dan):** make a new empty repository and invite the developer as a collaborator. The developer pushes this folder to it.
 2. **Vercel (Dan):** Add New > Project, import that repository. The first build fails without a database, which is fine.
 3. **Database (Dan):** in the Vercel project, Storage > Neon > create, and connect it. This fills in `DATABASE_URL`.
-4. **Settings:** add these in Vercel's environment variables: `APP_URL`, `CRON_SECRET`, `ADMIN_EMAIL`, `ADMIN_PASSWORD` (10+ characters), `LEADS_EMAIL`, `RESEND_API_KEY`, `EMAIL_FROM` and the `NEXT_PUBLIC_` names.
+4. **Settings:** add these in Vercel's environment variables: `CRON_SECRET`, `ADMIN_EMAIL`, `ADMIN_PASSWORD` (10+ characters), `LEADS_EMAIL`, `RESEND_API_KEY`, `EMAIL_FROM` and the `NEXT_PUBLIC_` names.
 5. **Redeploy.** The build creates the tables, the first admin and the sample homes by itself.
 6. Sign in at `/login`, then remove `ADMIN_PASSWORD` from Vercel.
 

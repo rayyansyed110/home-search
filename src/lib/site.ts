@@ -9,5 +9,6 @@ export const site = {
   fairHousingUrl: process.env.NEXT_PUBLIC_FAIR_HOUSING_URL || "",
   sopUrl: process.env.NEXT_PUBLIC_SOP_URL || "",
   mlsLogoUrl: process.env.NEXT_PUBLIC_MLS_LOGO_URL || "",
-  url: process.env.APP_URL || "http://localhost:3000",
+  // On Vercel this follows the main domain by itself. Set APP_URL only to override it.
+  url: process.env.APP_URL || (process.env.VERCEL_PROJECT_PRODUCTION_URL ? `https://${process.env.VERCEL_PROJECT_PRODUCTION_URL}` : "http://localhost:3000"),
 };
